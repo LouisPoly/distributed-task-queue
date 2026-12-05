@@ -111,12 +111,21 @@ jobs:
           REDIS_URL: redis://localhost:6379
           PORT: "3000"
         run: |
+          trap 'kill ${WORKER_PID:-} ${API_PID:-} 2>/dev/null || true' EXIT
           node api/dist/server.js &
           API_PID=$!
+          HEALTHY=0
           for i in $(seq 1 20); do
-            if curl -fsS http://localhost:3000/health; then break; fi
+            if curl -fsS http://localhost:3000/health; then
+              HEALTHY=1
+              break
+            fi
             sleep 1
           done
+          if [ "$HEALTHY" -ne 1 ]; then
+            echo "API failed to become healthy"
+            exit 1
+          fi
           node worker/dist/index.js &
           WORKER_PID=$!
 

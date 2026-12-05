@@ -12,12 +12,20 @@ export function createPgPool(databaseUrl: string, max: number): Pool {
   });
 }
 
+export function resolveSchemaPath(): string {
+  const localPath = path.join(__dirname, 'schema.sql');
+  if (fs.existsSync(localPath)) {
+    return localPath;
+  }
+  return path.resolve(__dirname, '../../src/db/schema.sql');
+}
+
 export async function ensureSchema(
   pool: DbPool,
   maxAttempts = 10,
   delayMs = 1500
 ): Promise<void> {
-  const schemaPath = path.join(__dirname, 'schema.sql');
+  const schemaPath = resolveSchemaPath();
   const sql = fs.readFileSync(schemaPath, 'utf8');
 
   let lastErr: unknown;
